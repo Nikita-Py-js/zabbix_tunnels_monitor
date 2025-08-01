@@ -1,0 +1,26 @@
+{
+  "Interval": 300,
+  "ZabbixSenderPath": "C:\\Windows\\zabbix-agent\\zabbix_sender.exe",
+  "ZabbixConfig": "C:\\Windows\\zabbix-agent\\zabbix_agentd.conf",
+  "ZabbixHost": "WIN-SRV1",
+  "Tunnels": [
+    {
+      "Name": "VPN_Office",
+      "Target": "8.8.8.8",
+      "PingCount": 10,
+      "Timeout": 1000
+    },
+	{
+      "Name": "VPN_vk.com",
+      "Target": "vk.com",
+      "PingCount": 10,
+      "Timeout": 1000
+    },
+    {
+      "Name": "Cloud_Tunnel",
+      "Target": "7.7.7.7",
+      "PingCount": 10,
+      "Timeout": 1000
+    }
+  ]
+}
