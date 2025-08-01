@@ -1,0 +1,121 @@
+zabbix_export:
+  version: '6.0'
+  date: '2025-08-01T10:04:00Z'
+  groups:
+    - uuid: 1c254879ff944cfeb368f95805230631
+      name: 
+  templates:
+    - uuid: dc4d3ff31be04db894e020a51866e225
+      template: 'VPN stats'
+      name: 'Мониторинг VPN туннелей'
+      description: |
+        
+      groups:
+        - name: 
+      items:
+        - uuid: db27545fa0804fb395a913d70723bd2b
+          name: custom.tunnels.get
+          key: 'system.run["C:\Windows\zabbix-agent\zabbix_tunnels_monitor\VPN.exe"]'
+          trends: '0'
+          value_type: TEXT
+          description: 'Настройка интервала опроса хоста'
+          triggers:
+            - uuid: d853bdb9fc8845bbb26fc9926c95b36a
+              expression: 'nodata(/VPN stats/system.run["C:\Windows\zabbix-agent\zabbix_tunnels_monitor\VPN.exe"],5m)=1'
+              name: 'Нет информации о туннелях более 5 минут'
+              status: DISABLED
+              priority: HIGH
+              description: |
+                Проверьте  вывод команды:
+                powershell -File "C:\Windows\zabbix-agent\zabbix_tunnels_monitor\zabbix_tunnels_monitor.ps1" --discovery
+      discovery_rules:
+        - uuid: 541e8dead4524c1e834562820bb70024
+          name: 'Network Tunnels Discovery'
+          key: 'system.run["C:\Windows\zabbix-agent\zabbix_tunnels_monitor\VPN.exe --discovery"]'
+          item_prototypes:
+            - uuid: c1ac29d500704f38b35cee273329e99d
+              name: '{#TUNNEL_NAME} Jitter'
+              type: TRAP
+              key: 'ping.jitter[{#TUNNEL_NAME}]'
+              delay: '0'
+              value_type: FLOAT
+              units: ms
+              description: |
+                Разброс задержек
+                
+                <10 мс — стабильное соединение
+                10-30 мс — умеренные колебания
+                >30 мс — нестабильная сеть
+              preprocessing:
+                - type: STR_REPLACE
+                  parameters:
+                    - .
+                    - ','
+              trigger_prototypes:
+                - uuid: afc7cc0526384ce9beb9c44da6825b20
+                  expression: 'last(/VPN stats/ping.jitter[{#TUNNEL_NAME}])>100'
+                  name: 'Сеть в туннеле {#TUNNEL_NAME} нестабильна Текущий jitter: {ITEM.LASTVALUE}'
+                  priority: AVERAGE
+                  description: |
+                    Высокий jitter может указывать на нестабильность сети, что особенно критично для приложений, требующих постоянного потока данных
+                    
+                    Из-за джиттера пакеты данных могут изменять свой порядок, задерживаться или вообще не доставляться, что приводит к потерям и искажениям информации
+            - uuid: 92f800dabfc348158743c98be119228c
+              name: '{#TUNNEL_NAME} Avg Latency'
+              type: TRAP
+              key: 'ping.latency.avg[{#TUNNEL_NAME}]'
+              delay: '0'
+              value_type: FLOAT
+              units: ms
+              description: |
+                Средняя задержка
+                Расчёт: Среднее арифметическое всех успешных ответов
+                
+                Эталонные значения:
+                <50 мс — отлично
+                50-100 мс — приемлемо
+                >100 мс — высокая задержка
+            - uuid: a66ce003dda947abaa64de4273af8746
+              name: '{#TUNNEL_NAME} Max Latency'
+              type: TRAP
+              key: 'ping.latency.max[{#TUNNEL_NAME}]'
+              delay: '0'
+              value_type: FLOAT
+              units: ms
+              description: 'Максимальная задержка'
+            - uuid: 475beaee2d2a45b19d22694c252bc159
+              name: '{#TUNNEL_NAME} Packet Loss'
+              type: TRAP
+              key: 'ping.loss[{#TUNNEL_NAME}]'
+              delay: '0'
+              value_type: FLOAT
+              units: '%'
+              description: |
+                Логика:
+                При 10 пакетах и 8 ответах → (10-8)/10*100 = 20%
+                
+                Критичность:
+                >5% — возможные проблемы с сетью
+                >20% — серьёзные сетевые аномалии
+              trigger_prototypes:
+                - uuid: 5a5b579fa46b49bd9428500634333c45
+                  expression: 'last(/VPN stats/ping.loss[{#TUNNEL_NAME}])>20'
+                  name: 'Высокие потери туннеля {#TUNNEL_NAME} Текущий процент потерь: {ITEM.LASTVALUE}'
+                  priority: AVERAGE
+            - uuid: 82c05f48f97c489096d64afb3eefd5d2
+              name: '{#TUNNEL_NAME} Status'
+              type: TRAP
+              key: 'ping.vpnstatus[{#TUNNEL_NAME}]'
+              delay: '0'
+              description: |
+                1 — хост доступен (получен хотя бы один ответ)
+                
+                0 — хост недоступен (нет ответов)
+              trigger_prototypes:
+                - uuid: a3fb3b6e0af14a9c83807038f853b594
+                  expression: 'last(/VPN stats/ping.vpnstatus[{#TUNNEL_NAME}])=0'
+                  name: 'Хост туннеля {#TUNNEL_NAME} недоступен'
+                  priority: HIGH
+      tags:
+        - tag: Шаблон
+          value: VPN_STATS
